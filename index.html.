@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XOIN Orange Edition</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #050505; /* أسود ملكي */
+            --card: #121212; /* رمادي غامق جداً للبطاقات */
+            --accent: #ff6d00; /* برتقالي ناري أساسي */
+            --accent-glow: rgba(255, 109, 0, 0.4);
+            --gold: #ffab00; /* برتقالي ذهبي */
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 15px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* شريط البحث البرتقالي */
+        .search-container {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px 45px 12px 15px;
+            border-radius: 25px;
+            border: 2px solid var(--accent);
+            background-color: #1a1a1a;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            box-sizing: border-box;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* نافذة النتائج الداخلية */
+        #search-popup {
+            display: none;
+            position: fixed;
+            top: 10%;
+            left: 5%;
+            width: 90%;
+            height: 85%;
+            background: white;
+            z-index: 1000;
+            border-radius: 20px;
+            border: 3px solid var(--accent);
+            overflow: hidden;
+        }
+
+        .close-btn {
+            background: var(--accent);
+            color: white;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #search-iframe {
+            width: 100%;
+            height: calc(100% - 45px);
+            border: none;
+        }
+
+        /* الملف الشخصي بالتصميم البرتقالي */
+        .user-profile {
+            background: linear-gradient(135deg, #1a1a1a 0%, #050505 100%);
+            padding: 20px;
+            border-radius: 25px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 15px;
+            border: 1px solid #333;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .avatar {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--accent), var(--gold));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            border: 2px solid white;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .xp-text {
+            color: var(--gold);
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        /* الشبكة والأزرار */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 25px 10px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid #222;
+            transition: 0.3s;
+        }
+
+        .card:active {
+            transform: scale(0.95);
+            border-color: var(--accent);
+        }
+
+        .icon-box {
+            font-size: 30px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .full { grid-column: span 2; }
+        .locked { opacity: 0.4; filter: grayscale(1); }
+
+        .lock-label {
+            font-size: 10px;
+            background: var(--accent);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="search-container">
+        <input type="text" class="search-bar" placeholder="ابحث داخل البرامج (بينج)..." onkeydown="if(event.key==='Enter') doInternalSearch(this.value)">
+    </div>
+
+    <div id="search-popup">
+        <div class="close-btn" onclick="closePopup()">إغلاق نافذة البحث ✖</div>
+        <iframe id="search-iframe"></iframe>
+    </div>
+
+    <div id="app-content">
+        <div class="user-profile">
+            <div style="text-align: right;">
+                <div style="font-size: 18px; font-weight: bold;" id="name">Sarwar Sadiq</div>
+                <div class="xp-text">XP 2,450 🎖️</div>
+            </div>
+            <div class="avatar">US</div>
+        </div>
+
+        <div class="grid">
+            <div class="card" onclick="tg.showAlert('صندوق الرسائل قيد التطوير')">
+                <span class="icon-box">📩</span>
+                <div>رسائلي</div>
+            </div>
+            <div class="card" onclick="tg.showAlert('قريباً: اسأل صديقك مجهولاً')">
+                <span class="icon-box">❓</span>
+                <div>أسئلة مجهولة</div>
+            </div>
+            <div class="card full locked">
+                <span class="lock-label">🔒 يفتح في ليفل 10</span><br>
+                <span class="icon-box">🖼️</span>
+                <div>تحدي إيجاد الفرق</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+
+        function doInternalSearch(q) {
+            if(q.trim() !== "") {
+                const popup = document.getElementById('search-popup');
+                const iframe = document.getElementById('search-iframe');
+                iframe.src = "https://www.bing.com/search?q=" + encodeURIComponent(q);
+                popup.style.display = 'block';
+                document.getElementById('app-content').style.filter = 'blur(10px)';
+            }
+        }
+
+        function closePopup() {
+            document.getElementById('search-popup').style.display = 'none';
+            document.getElementById('app-content').style.filter = 'none';
+        }
+
+        // جلب اسمك من تليجرام
+        if(tg.initDataUnsafe.user) {
+            document.getElementById('name').innerText = tg.initDataUnsafe.user.first_name + " " + (tg.initDataUnsafe.user.last_name || "");
+        }
+    </script>
+</body>
+</html>
